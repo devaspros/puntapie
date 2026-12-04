@@ -403,12 +403,40 @@ def add_confirmable_to_users
   sleep(2)
 end
 
+def add_plan_migration
+  say("Ejecutando add_plan_migration", :yellow)
+
+  timestamp = Time.now.utc.strftime("%Y%m%d%H%M%S")
+
+  create_file "db/migrate/#{timestamp}_create_plans.rb", <<~RUBY
+    class CreatePlans < ActiveRecord::Migration[8.0]
+      def change
+        create_table :plans do |t|
+          t.string :code, null: false
+          t.string :name, null: false
+          t.text :description
+          t.integer :max_members, default: 1
+          t.boolean :active, default: true
+
+          t.timestamps
+        end
+
+        add_index :plans, :code, unique: true
+      end
+    end
+  RUBY
+
+  # Necesario para que el siguiente timestamp no sea igual.
+  sleep(2)
+end
+
 def copy_organization_models
   copy_file "app/models/organization.rb"
   copy_file "app/models/invitation.rb"
   copy_file "app/models/role.rb"
   copy_file "app/models/membership.rb"
   copy_file "app/models/user.rb", force: true
+  copy_file "app/models/plan.rb"
 end
 
 def copy_organization_rakes
@@ -467,6 +495,7 @@ after_bundle do
   add_membership_migration
   add_owner_to_organizations
   add_confirmable_to_users
+  add_plan_migration
 
   copy_organization_models
   copy_organization_rakes
